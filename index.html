@@ -3,36 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>4×4 ミニ将棋</title>
+<title>4×4 ミニ将棋 オンライン</title>
 <style>
 :root{--bg:#f4efe5;--panel:#fffaf0;--ink:#30291f;--accent:#8b4b2b;--line:#b68a5a;--select:#f6d36b;--legal:#d8edc9}
 *{box-sizing:border-box}
-body{margin:0;padding:20px;font-family:system-ui,-apple-system,"Yu Gothic",Meiryo,sans-serif;background:var(--bg);color:var(--ink);display:flex;justify-content:center}
-main{width:min(100%,560px)}
-h1{text-align:center;margin:4px 0 16px;font-size:25px}
+body{margin:0;padding:16px;font-family:system-ui,-apple-system,"Yu Gothic",Meiryo,sans-serif;background:var(--bg);color:var(--ink);display:flex;justify-content:center}
+main{width:min(100%,600px)}
+h1{text-align:center;margin:4px 0 14px;font-size:25px}
+h2{font-size:19px;margin:4px 0 12px}
 .toolbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
-button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:9px 13px;background:#fff;color:var(--ink)}
+button,input{font:inherit}
+button{cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:9px 13px;background:#fff;color:var(--ink)}
 button.primary{background:var(--accent);color:white;border-color:var(--accent)}
 button:disabled{opacity:.45;cursor:not-allowed}
+input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:white;margin:4px 0 10px}
+label{font-size:14px;font-weight:650}
 .panel{background:var(--panel);border:1px solid #ddc9a8;border-radius:14px;padding:12px;margin:10px 0}
 .status{text-align:center;font-weight:700;min-height:1.5em}
-.hands{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:48px}
+.hands{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:42px}
 .hand-piece{min-width:58px;font-weight:700;background:#f5e3c4}
 .hand-piece.selected{outline:3px solid var(--select);background:#fff1b5}
 .board-wrap{display:flex;justify-content:center;margin:14px 0}
-#board{display:grid;grid-template-columns:repeat(4, min(20vw,88px));grid-template-rows:repeat(4,min(20vw,88px));border:3px solid #76502e;background:#d8b47b}
+#board{display:grid;grid-template-columns:repeat(4,min(20vw,88px));grid-template-rows:repeat(4,min(20vw,88px));border:3px solid #76502e;background:#d8b47b}
 .square{border:1px solid #956d43;background:#e8c994;display:flex;align-items:center;justify-content:center;padding:0;position:relative;border-radius:0}
 .square:nth-child(4n+1){border-left:0}.square:nth-child(4n){border-right:0}
 .piece{width:76%;height:82%;display:flex;align-items:center;justify-content:center;background:#f8e6bd;border:2px solid #94683a;clip-path:polygon(50% 0,100% 17%,88% 100%,12% 100%,0 17%);font-size:clamp(23px,6vw,34px);font-weight:800}
 .piece.top{transform:rotate(180deg)}
-.square.legal{background:var(--legal)}
-.square.chosen{background:var(--select)}
+.square.legal{background:var(--legal)}.square.chosen{background:var(--select)}
 .hint{font-size:13px;text-align:center;color:#665747;margin:8px 0}
 .hidden{display:none!important}
-.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat{background:#f7ecd9;border-radius:10px;padding:12px;text-align:center}
-.stat strong{display:block;font-size:24px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.small{font-size:12px;color:#6b5d4d}
+.roomline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.roomcode{font-size:20px;font-weight:800;letter-spacing:2px}
+.eval-head{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px}
+.evalbar{height:18px;border-radius:20px;overflow:hidden;background:#b9c9e8;border:1px solid #8b9dbd;display:flex}
+.eval-bottom{background:#b63d32;width:50%;transition:width .25s}
+.eval-top{background:#315caa;flex:1}
+.eval-caption{text-align:center;font-weight:800;font-size:18px;margin-top:6px}
+.notice{font-size:13px;line-height:1.55;color:#5c5144}
 footer{text-align:center;font-size:12px;color:#786b5a;margin:14px}
+@media(max-width:420px){body{padding:8px}.panel{padding:9px}.grid2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -40,8 +51,35 @@ footer{text-align:center;font-size:12px;color:#786b5a;margin:14px}
   <h1>4×4 ミニ将棋</h1>
   <div class="toolbar">
     <button class="primary" id="newGame">新しい対局</button>
-    <button id="settingsBtn">設定・勝率</button>
+    <button id="onlineToggle">オンライン対戦</button>
   </div>
+
+  <section class="panel hidden" id="onlinePanel">
+    <h2>オンライン対戦</h2>
+    <p class="notice">部屋を作ると部屋番号が発行されます。相手に部屋番号とパスワードを伝えてください。</p>
+    <div class="grid2">
+      <div>
+        <label for="createPassword">作成する部屋のパスワード</label>
+        <input id="createPassword" type="password" minlength="4" maxlength="40" placeholder="4文字以上">
+        <button class="primary" id="createRoom" style="width:100%">部屋を作る</button>
+      </div>
+      <div>
+        <label for="joinCode">部屋番号</label>
+        <input id="joinCode" maxlength="8" placeholder="相手の部屋番号">
+        <label for="joinPassword">パスワード</label>
+        <input id="joinPassword" type="password" maxlength="40" placeholder="部屋のパスワード">
+        <button id="joinRoom" style="width:100%">部屋に入る</button>
+      </div>
+    </div>
+    <div id="roomInfo" class="panel hidden">
+      <div>部屋番号：<span class="roomcode" id="roomCodeText"></span></div>
+      <div id="mySideText" class="hint"></div>
+      <div class="roomline"><button id="copyRoom">部屋番号をコピー</button><button id="leaveRoom">オンライン対局を終了</button></div>
+      <p class="small" id="opponentStatus">対戦相手を待っています…</p>
+    </div>
+    <p class="small" id="onlineMessage" aria-live="polite"></p>
+  </section>
+
   <section class="panel" id="gamePanel">
     <div class="status" id="status">下側の番です</div>
     <div class="hint">上側の持ち駒</div>
@@ -51,63 +89,108 @@ footer{text-align:center;font-size:12px;color:#786b5a;margin:14px}
     <div class="hint">下側の持ち駒</div>
     <div class="hint">盤上の駒を選んで移動先をクリック。持ち駒は選んで空きマスをクリック！</div>
   </section>
-  <section class="panel hidden" id="settingsPanel">
-    <h2 style="text-align:center;margin:4px 0 12px">設定・勝率</h2>
-    <div class="stats-grid">
-      <div class="stat">対局数<strong id="games">0</strong></div>
-      <div class="stat">勝利数合計<strong id="overallRate">0</strong></div>
-      <div class="stat">下側の勝利<strong id="bottomWins">0</strong><span id="bottomRate">勝率 0%</span></div>
-      <div class="stat">上側の勝利<strong id="topWins">0</strong><span id="topRate">勝率 0%</span></div>
-    </div>
-    <p class="hint">勝率はこのブラウザに保存されます。</p>
-    <div class="toolbar">
-      <button id="backBtn">ゲームに戻る</button>
-      <button id="resetStats">戦績をリセット</button>
-    </div>
+
+  <section class="panel" id="analysisPanel">
+    <h2 style="text-align:center">AI形勢判断</h2>
+    <div class="eval-head"><span>下側</span><span>上側</span></div>
+    <div class="evalbar"><div class="eval-bottom" id="bottomEvalBar"></div><div class="eval-top" id="topEvalBar"></div></div>
+    <div class="eval-caption" id="evalText">互角 50% - 50%</div>
+    <p class="hint" id="evalDetail">駒の価値・利き・簡易読みを使った参考評価です。</p>
+    <div class="toolbar"><button id="analyzeBtn">もう一度AI解析</button></div>
   </section>
-  <footer>王を取った側の勝ち｜成り・王手判定なし</footer>
+
+  <footer>王を取った側の勝ち｜成り・王手判定なし｜AI評価は参考値</footer>
 </main>
-<script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, set, get, update, onValue, runTransaction, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyApxAkgYIIAHIJeyFHy2PFEI6jjXu-seoiM",
+  authDomain: "mini-shogi-online-f3bc6.firebaseapp.com",
+  databaseURL: "https://mini-shogi-online-f3bc6-default-rtdb.firebaseio.com",
+  projectId: "mini-shogi-online-f3bc6",
+  storageBucket: "mini-shogi-online-f3bc6.firebasestorage.app",
+  messagingSenderId: "1030935475748",
+  appId: "1:1030935475748:web:4b401214db038cfb4ccab1",
+  measurementId: "G-XBWHP8V8Q1"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+let uid = null;
+let authReady = signInAnonymously(auth).then(cred => { uid = cred.user.uid; return uid; });
+
 const SIZE=4;
 const initialBoard=[
   [{type:"銀",side:"top"},{type:"王",side:"top"},{type:"金",side:"top"},null],
-  [null,null,null,null],
-  [null,null,null,null],
+  [null,null,null,null],[null,null,null,null],
   [null,{type:"金",side:"bottom"},{type:"王",side:"bottom"},{type:"銀",side:"bottom"}]
 ];
 let board, hands, turn, selected=null, gameOver=false;
-const statsKey="miniShogi4x4Stats_v2";
-function loadStats(){try{return JSON.parse(localStorage.getItem(statsKey))||{games:0,bottom:0,top:0}}catch{return {games:0,bottom:0,top:0}}}
-let stats=loadStats();
+let onlineRoom=null, mySide=null, roomListener=null, isApplyingRemote=false;
 const $=id=>document.getElementById(id);
-function saveStats(){localStorage.setItem(statsKey,JSON.stringify(stats))}
 function cloneInitial(){return initialBoard.map(row=>row.map(p=>p?{...p}:null))}
-function startGame(){board=cloneInitial();hands={bottom:[],top:[]};turn="bottom";selected=null;gameOver=false;$("status").textContent="下側の番です";render()}
+function freshState(){return {board:cloneInitial(),hands:{bottom:[],top:[]},turn:"bottom",gameOver:false,winner:null,updatedAt:Date.now()}}
+function startGame(){if(onlineRoom){setMessage("オンライン対局中は新しい対局を開始できません。先にオンライン対局を終了してください。");return}applyState(freshState());$("status").textContent="下側の番です"}
+function applyState(s){
+  board=s.board;hands=s.hands;turn=s.turn;gameOver=!!s.gameOver;selected=null;
+  render();updateStatus();
+  scheduleAnalysis();
+}
 function sideName(side){return side==="bottom"?"下側":"上側"}
 function forward(side){return side==="bottom"?-1:1}
 function inBounds(r,c){return r>=0&&r<SIZE&&c>=0&&c<SIZE}
-function movesFor(piece,r,c){
-  const f=forward(piece.side), out=[];
-  const add=(dr,dc)=>{const nr=r+dr,nc=c+dc;if(inBounds(nr,nc)&&(!board[nr][nc]||board[nr][nc].side!==piece.side))out.push([nr,nc])};
+function cloneState(s){return {board:s.board.map(row=>row.map(p=>p?{...p}:null)),hands:{bottom:[...s.hands.bottom],top:[...s.hands.top]},turn:s.turn,gameOver:s.gameOver,winner:s.winner||null}}
+function movesForState(s,piece,r,c){
+  const f=forward(piece.side),out=[];
+  const add=(dr,dc)=>{const nr=r+dr,nc=c+dc;if(inBounds(nr,nc)&&(!s.board[nr][nc]||s.board[nr][nc].side!==piece.side))out.push([nr,nc])};
   if(piece.type==="王"){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(dr||dc)add(dr,dc)}
-  if(piece.type==="金"){
-    [[f,-1],[f,0],[f,1],[0,-1],[0,1],[-f,0]].forEach(([dr,dc])=>add(dr,dc));
-  }
-  if(piece.type==="銀"){
-    [[f,-1],[f,0],[f,1],[-f,-1],[-f,1]].forEach(([dr,dc])=>add(dr,dc));
-  }
+  if(piece.type==="金")[[f,-1],[f,0],[f,1],[0,-1],[0,1],[-f,0]].forEach(([dr,dc])=>add(dr,dc));
+  if(piece.type==="銀")[[f,-1],[f,0],[f,1],[-f,-1],[-f,1]].forEach(([dr,dc])=>add(dr,dc));
   return out;
+}
+function movesFor(piece,r,c){return movesForState({board,hands,turn,gameOver},piece,r,c)}
+function legalActions(s,side){
+  const actions=[];
+  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+    const p=s.board[r][c];if(!p||p.side!==side)continue;
+    for(const [tr,tc] of movesForState(s,p,r,c))actions.push({kind:"move",fr:r,fc:c,tr,tc});
+  }
+  for(const type of ["金","銀"])if(s.hands[side].includes(type)){
+    for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)if(!s.board[r][c])actions.push({kind:"drop",type,tr:r,tc:c});
+  }
+  return actions;
+}
+function applyAction(s,a){
+  const n=cloneState(s),side=n.turn;
+  if(a.kind==="move"){
+    const moving=n.board[a.fr][a.fc],target=n.board[a.tr][a.tc];
+    if(target?.type==="王"){n.board[a.tr][a.tc]=moving;n.board[a.fr][a.fc]=null;n.gameOver=true;n.winner=side;return n}
+    if(target)n.hands[side].push(target.type);
+    n.board[a.tr][a.tc]=moving;n.board[a.fr][a.fc]=null;
+  }else{
+    const i=n.hands[side].indexOf(a.type);if(i<0)return n;
+    n.hands[side].splice(i,1);n.board[a.tr][a.tc]={type:a.type,side};
+  }
+  n.turn=side==="bottom"?"top":"bottom";
+  return n;
 }
 function same(a,b){return a[0]===b[0]&&a[1]===b[1]}
 function selectBoard(r,c){
+  if(gameOver||!canAct())return;
   const p=board[r][c];
   if(selected&&selected.kind==="board"&&movesFor(board[selected.r][selected.c],selected.r,selected.c).some(m=>same(m,[r,c]))){movePiece(selected.r,selected.c,r,c);return}
   if(p&&p.side===turn){selected={kind:"board",r,c};render()}
   else if(selected&&selected.kind==="hand"&&!p){dropPiece(r,c);return}
-  else {selected=null;render()}
+  else{selected=null;render()}
 }
+function canAct(){return !onlineRoom||mySide===turn}
 function movePiece(fr,fc,tr,tc){
-  const moving=board[fr][fc], target=board[tr][tc];
+  const moving=board[fr][fc],target=board[tr][tc];
   if(target&&target.type==="王"){board[tr][tc]=moving;board[fr][fc]=null;finishGame(turn);return}
   if(target)hands[turn].push(target.type);
   board[tr][tc]=moving;board[fr][fc]=null;endTurn();
@@ -117,20 +200,22 @@ function dropPiece(r,c){
   const idx=hands[turn].indexOf(selected.type);if(idx<0)return;
   hands[turn].splice(idx,1);board[r][c]={type:selected.type,side:turn};endTurn();
 }
-function endTurn(){selected=null;turn=turn==="bottom"?"top":"bottom";$("status").textContent=sideName(turn)+"の番です";render()}
-function finishGame(winner){
-  selected=null;gameOver=true;stats.games++;stats[winner]++;saveStats();
-  $("status").textContent=sideName(winner)+"の勝ち！「新しい対局」で再戦できます";render();
+function endTurn(){selected=null;turn=turn==="bottom"?"top":"bottom";render();updateStatus();publishState();scheduleAnalysis()}
+function finishGame(winner){selected=null;gameOver=true;render();updateStatus();publishState();scheduleAnalysis()}
+function updateStatus(){
+  let msg=gameOver?sideName(turn)+"の勝ち！「新しい対局」で再戦できます":sideName(turn)+"の番です";
+  if(onlineRoom){msg+=mySide===turn?"（あなたの手番）":"（相手の手番）"}
+  $("status").textContent=msg;
 }
 function render(){
   const root=$("board");root.innerHTML="";
   for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
     const b=document.createElement("button");b.className="square";
-    if(selected&&selected.kind==="board"&&selected.r===r&&selected.c===c)b.classList.add("chosen");
-    if(selected&&selected.kind==="board"&&movesFor(board[selected.r][selected.c],selected.r,selected.c).some(m=>same(m,[r,c])))b.classList.add("legal");
-    if(selected&&selected.kind==="hand"&&!board[r][c])b.classList.add("legal");
+    if(selected?.kind==="board"&&selected.r===r&&selected.c===c)b.classList.add("chosen");
+    if(selected?.kind==="board"&&movesFor(board[selected.r][selected.c],selected.r,selected.c).some(m=>same(m,[r,c])))b.classList.add("legal");
+    if(selected?.kind==="hand"&&!board[r][c])b.classList.add("legal");
     const p=board[r][c];if(p){const el=document.createElement("span");el.className="piece "+(p.side==="top"?"top":"");el.textContent=p.type;b.appendChild(el)}
-    b.disabled=gameOver;b.addEventListener("click",()=>selectBoard(r,c));root.appendChild(b);
+    b.disabled=gameOver||!canAct();b.addEventListener("click",()=>selectBoard(r,c));root.appendChild(b);
   }
   renderHand("top");renderHand("bottom");
 }
@@ -140,24 +225,166 @@ function renderHand(side){
   ["金","銀"].forEach(type=>{
     const count=counts[type]||0;if(!count)return;
     const b=document.createElement("button");b.className="hand-piece";
-    if(selected&&selected.kind==="hand"&&selected.type===type&&selected.side===side)b.classList.add("selected");
-    b.textContent=type+" ×"+count;b.disabled=gameOver||turn!==side;
+    if(selected?.kind==="hand"&&selected.type===type&&selected.side===side)b.classList.add("selected");
+    b.textContent=type+" ×"+count;b.disabled=gameOver||turn!==side||!canAct();
     b.addEventListener("click",()=>{selected={kind:"hand",type,side};render()});root.appendChild(b);
   });
   if(!root.children.length){const s=document.createElement("span");s.className="hint";s.textContent="なし";root.appendChild(s)}
 }
-function showStats(){
-  const total=stats.games||0, bottom=stats.bottom||0, top=stats.top||0;
-  $("games").textContent=total;$("bottomWins").textContent=bottom;$("topWins").textContent=top;
-  $("bottomRate").textContent="勝率 "+(total?Math.round(bottom/total*100):0)+"%";
-  $("topRate").textContent="勝率 "+(total?Math.round(top/total*100):0)+"%";
-  $("overallRate").textContent=bottom+top;
+function setMessage(s){$("onlineMessage").textContent=s}
+async function passwordHash(password){
+  const bytes=new TextEncoder().encode(password);
+  const digest=await crypto.subtle.digest("SHA-256",bytes);
+  return [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+function makeCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function roomRef(code){return ref(db,"rooms/"+code)}
+async function createRoom(){
+  try{
+    await authReady;
+    const password=$("createPassword").value;
+    if(password.length<4){setMessage("パスワードは4文字以上にしてください。");return}
+    let code=makeCode(),r=roomRef(code),snap=await get(r);
+    while(snap.exists()){code=makeCode();r=roomRef(code);snap=await get(r)}
+    const hash=await passwordHash(password);
+    const initial=freshState();
+    await set(r,{passwordHash:hash,createdAt:Date.now(),players:{bottom:uid,top:null},state:initial});
+    enterRoom(code,"bottom");
+    setMessage("部屋を作成しました。相手に部屋番号とパスワードを伝えてください。");
+  }catch(e){console.error(e);setMessage("部屋を作れませんでした："+friendlyError(e))}
+}
+async function joinRoom(){
+  try{
+    await authReady;
+    const code=$("joinCode").value.trim().toUpperCase(),password=$("joinPassword").value;
+    if(!/^[A-Z0-9]{6}$/.test(code)){setMessage("6文字の部屋番号を入力してください。");return}
+    if(!password){setMessage("パスワードを入力してください。");return}
+    const r=roomRef(code),hash=await passwordHash(password);
+    let result=await runTransaction(r,current=>{
+      if(!current||current.passwordHash!==hash||current.players?.top)return;
+      if(current.players.bottom===uid)return;
+      current.players.top=uid;return current;
+    });
+    if(!result.committed){
+      const snap=await get(r);
+      if(!snap.exists())setMessage("部屋が見つかりません。部屋番号を確認してください。");
+      else if(snap.val().passwordHash!==hash)setMessage("パスワードが違います。");
+      else setMessage("この部屋は満員です。");
+      return;
+    }
+    enterRoom(code,"top");setMessage("入室しました！");
+  }catch(e){console.error(e);setMessage("入室できませんでした："+friendlyError(e))}
+}
+function enterRoom(code,side){
+  leaveRoom(false);
+  onlineRoom=code;mySide=side;
+  $("roomInfo").classList.remove("hidden");$("roomCodeText").textContent=code;
+  $("mySideText").textContent="あなたは"+sideName(side)+"です";
+  $("opponentStatus").textContent="対戦相手と接続中…";
+  $("onlineToggle").textContent="オンライン対戦中";
+  roomListener=onValue(roomRef(code),snap=>{
+    if(!snap.exists()){setMessage("部屋が削除されました。");leaveRoom();return}
+    const data=snap.val();
+    $("opponentStatus").textContent=data.players?.top?"対戦相手が参加しています！":"対戦相手を待っています…";
+    if(data.state&&!isApplyingRemote){
+      isApplyingRemote=true;
+      applyState(data.state);
+      isApplyingRemote=false;
+    }
+  },err=>setMessage("同期エラー："+friendlyError(err)));
+  updateStatus();
+}
+async function publishState(){
+  if(!onlineRoom||isApplyingRemote)return;
+  try{await update(roomRef(onlineRoom),{state:{board,hands,turn,gameOver,winner:gameOver?turn:null,updatedAt:Date.now()}})}
+  catch(e){setMessage("盤面を送信できませんでした："+friendlyError(e))}
+}
+function leaveRoom(show=true){
+  if(roomListener){roomListener();roomListener=null}
+  onlineRoom=null;mySide=null;selected=null;
+  $("roomInfo").classList.add("hidden");$("onlineToggle").textContent="オンライン対戦";
+  if(show){setMessage("オンライン対局を終了しました。");startGame()}
+}
+function friendlyError(e){
+  if(e?.code==="PERMISSION_DENIED"||String(e?.message).includes("PERMISSION"))return "FirebaseのRealtime Databaseルールを確認してください。";
+  if(!navigator.onLine)return "インターネット接続を確認してください。";
+  return e?.message||"通信状態を確認してください。";
 }
 $("newGame").addEventListener("click",startGame);
-$("settingsBtn").addEventListener("click",()=>{$("gamePanel").classList.add("hidden");$("settingsPanel").classList.remove("hidden");showStats()});
-$("backBtn").addEventListener("click",()=>{$("settingsPanel").classList.add("hidden");$("gamePanel").classList.remove("hidden")});
-$("resetStats").addEventListener("click",()=>{if(confirm("これまでの戦績をリセットしますか？")){stats={games:0,bottom:0,top:0};saveStats();showStats()}});
+$("onlineToggle").addEventListener("click",()=>{$("onlinePanel").classList.toggle("hidden")});
+$("createRoom").addEventListener("click",createRoom);
+$("joinRoom").addEventListener("click",joinRoom);
+$("copyRoom").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(onlineRoom||"");setMessage("部屋番号をコピーしました。")}catch{setMessage("部屋番号："+onlineRoom)}});
+$("leaveRoom").addEventListener("click",()=>leaveRoom());
+$("analyzeBtn").addEventListener("click",()=>runAnalysis());
+
+/* 軽量ミニ将棋AI：駒得・持ち駒・利き・浅いミニマックスで形勢を推定 */
+const pieceValue={王:1000,金:5,銀:3};
+function evaluate(s){
+  if(s.gameOver)return s.winner==="bottom"?10000:-10000;
+  let score=0;
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+    const p=s.board[r][c];if(!p)continue;
+    const v=pieceValue[p.type]||0;
+    score+=(p.side==="bottom"?1:-1)*v;
+    const center=(1.5-Math.abs(1.5-r))+(1.5-Math.abs(1.5-c));
+    score+=(p.side==="bottom"?1:-1)*(p.type==="王"?center*.18:center*.12);
+  }
+  for(const t of s.hands.bottom)score+=pieceValue[t]||0;
+  for(const t of s.hands.top)score-=pieceValue[t]||0;
+  // 王の周囲の守り・相手駒の接近を小さく評価
+  for(const side of ["bottom","top"]){
+    let king=null;
+    for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(s.board[r][c]?.type==="王"&&s.board[r][c].side===side)king=[r,c];
+    if(king){
+      const enemy=side==="bottom"?"top":"bottom";
+      let threats=0;
+      for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+        const p=s.board[r][c];if(p?.side===enemy&&movesForState(s,p,r,c).some(m=>same(m,king)))threats++;
+      }
+      score+=(side==="bottom"?-1:1)*threats*1.2;
+    }
+  }
+  return score;
+}
+function minimax(s,depth,alpha,beta){
+  if(depth===0||s.gameOver)return evaluate(s);
+  const actions=legalActions(s,s.turn);
+  if(!actions.length)return evaluate(s);
+  const maximizing=s.turn==="bottom";
+  let best=maximizing?-Infinity:Infinity;
+  for(const a of actions){
+    const value=minimax(applyAction(s,a),depth-1,alpha,beta);
+    if(maximizing){best=Math.max(best,value);alpha=Math.max(alpha,best)}
+    else{best=Math.min(best,value);beta=Math.min(beta,best)}
+    if(beta<=alpha)break;
+  }
+  return best;
+}
+let analysisTimer=null;
+function scheduleAnalysis(){clearTimeout(analysisTimer);analysisTimer=setTimeout(runAnalysis,120)}
+function runAnalysis(){
+  if(!board)return;
+  const s={board,hands,turn,gameOver,winner:gameOver?turn:null};
+  const raw=minimax(s,3,-Infinity,Infinity);
+  const bounded=Math.max(-18,Math.min(18,raw));
+  const bottomPct=gameOver?(s.winner==="bottom"?100:0):Math.round(100/(1+Math.exp(-bounded/5)));
+  const topPct=100-bottomPct;
+  $("bottomEvalBar").style.width=bottomPct+"%";
+  $("topEvalBar").style.flex="1";
+  $("evalText").textContent=gameOver?(s.winner==="bottom"?"下側の勝ち 100% - 0%":"下側 0% - 100% 上側"):`下側 ${bottomPct}% - ${topPct}% 上側`;
+  let detail="互角に近い局面です";
+  if(bottomPct>=56)detail="下側がやや有利";
+  if(bottomPct>=70)detail="下側が優勢";
+  if(bottomPct>=90)detail="下側が大きく優勢";
+  if(bottomPct<=44)detail="上側がやや有利";
+  if(bottomPct<=30)detail="上側が優勢";
+  if(bottomPct<=10)detail="上側が大きく優勢";
+  if(gameOver)detail="対局が終了しました";
+  $("evalDetail").textContent=detail+"（簡易AIによる参考値）";
+}
 startGame();
+authReady.catch(e=>{console.error(e);setMessage("Firebase認証に失敗しました。Authenticationの匿名ログイン設定を確認してください。")});
 </script>
 </body>
 </html>
