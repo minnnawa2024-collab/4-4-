@@ -261,7 +261,7 @@ async function joinRoom(){
     if(!password){setMessage("パスワードを入力してください。");return}
     const r=roomRef(code),hash=await passwordHash(password);
     let result=await runTransaction(r,current=>{
-      if(!current||current.passwordHash!==hash||current.players?.top)return;
+      if(!current||current.passwordHash!==hash||(current.players?.top && current.players.top!==uid))return;
       if(current.players.bottom===uid)return;
       current.players.top=uid;return current;
     });
